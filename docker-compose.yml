@@ -1,0 +1,25 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    init: true
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3000"
+      DATABASE_URL: file:/data/drifting-land.db
+      AUTH_TRUST_HOST: "true"
+      AUTH_SECRET: ${AUTH_SECRET:?Set AUTH_SECRET in Dokploy Environment}
+      AUTH_URL: ${AUTH_URL:?Set AUTH_URL to your public app URL}
+      SEED_ADMIN_PHONE: ${SEED_ADMIN_PHONE:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    expose:
+      - "3000"
+    volumes:
+      - drifting_land_data:/data
+    stop_grace_period: 30s
+
+volumes:
+  drifting_land_data:

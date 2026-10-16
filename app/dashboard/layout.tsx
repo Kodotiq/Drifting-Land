@@ -1,0 +1,4 @@
+import {currentUser} from '@/lib/auth';
+import {redirect} from 'next/navigation';
+import {Sidebar} from '@/components/sidebar';
+export default async function Layout({children}:{children:React.ReactNode}){const user=await currentUser();if(!user)redirect('/login');return <main className="container dashboard-layout"><Sidebar/>{children}</main>;}

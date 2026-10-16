@@ -1,0 +1,71 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+model User {
+  id String @id @default(uuid())
+  fullName String
+  phone String @unique
+  email String? @unique
+  password String?
+  role String @default("CUSTOMER")
+  bookings Booking[]
+  notifications Notification[]
+  createdAt DateTime @default(now())
+}
+model Kart {
+  id String @id @default(uuid())
+  kartNumber Int @unique
+  engineSpecs String @default("Honda engine · Italian chassis")
+  isOperational Boolean @default(true)
+  notes String @default("")
+}
+model Event {
+  id String @id @default(uuid())
+  titleEn String
+  titleAr String
+  descEn String
+  descAr String
+  eventDate DateTime
+  entryFee Int @default(0)
+  createdById String
+  createdAt DateTime @default(now())
+}
+model TimeSlot {
+  id String @id @default(uuid())
+  date String
+  startTime String
+  endTime String
+  maxCapacity Int @default(10)
+  bookings Booking[]
+  @@unique([date, startTime])
+}
+model Booking {
+  id String @id @default(uuid())
+  code String @unique
+  userId String
+  user User @relation(fields:[userId],references:[id])
+  slotId String
+  slot TimeSlot @relation(fields:[slotId],references:[id])
+  driverCount Int @default(1)
+  packageId String @default("sprint")
+  totalPrice Int
+  status String @default("CONFIRMED")
+  paymentType String @default("CASH_DESK")
+  createdInOffice Boolean @default(false)
+  createdAt DateTime @default(now())
+}
+model Notification {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  titleEn String
+  titleAr String
+  bodyEn String
+  bodyAr String
+  isRead Boolean @default(false)
+  createdAt DateTime @default(now())
+}
