@@ -40,6 +40,7 @@ model TimeSlot {
   startTime String
   endTime String
   maxCapacity Int @default(10)
+  isActive Boolean @default(true)
   bookings Booking[]
   @@unique([date, startTime])
 }
@@ -52,11 +53,40 @@ model Booking {
   slot TimeSlot @relation(fields:[slotId],references:[id])
   driverCount Int @default(1)
   packageId String @default("sprint")
+  packageName String @default("The Sprint")
+  packageNameAr String @default("السباق السريع")
+  packageMinutes Int @default(10)
   totalPrice Int
   status String @default("CONFIRMED")
   paymentType String @default("CASH_DESK")
   createdInOffice Boolean @default(false)
   createdAt DateTime @default(now())
+}
+model RacePackage {
+  id String @id @default(uuid())
+  name String
+  ar String
+  desc String
+  descAr String
+  minutes Int
+  price Int
+  min Int @default(1)
+  isActive Boolean @default(true)
+  sortOrder Int @default(0)
+}
+model OperatingHours {
+  weekday Int @id
+  opensAt String @default("16:00")
+  closesAt String @default("22:00")
+  slotMinutes Int @default(20)
+  isClosed Boolean @default(false)
+}
+model ScheduleOverride {
+  date String @id
+  opensAt String
+  closesAt String
+  slotMinutes Int
+  isClosed Boolean @default(false)
 }
 model Notification {
   id String @id @default(uuid())

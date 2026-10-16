@@ -29,12 +29,17 @@ test('deployment migrations and seeding preserve users and fleet settings across
     assert.equal(admin.role, 'ADMIN');
     assert.ok(await compare(env.SEED_ADMIN_PASSWORD, admin.password!));
     await db.kart.update({ where: { kartNumber: 1 }, data: { isOperational: false, notes: 'Keep maintenance state across restart' } });
+    await db.racePackage.update({where:{id:'sprint'},data:{price:47,isActive:false}});
+    await db.operatingHours.update({where:{weekday:0},data:{opensAt:'12:00',closesAt:'18:00'}});
     await db.user.create({ data: { fullName: 'Persistence test customer', phone: '0919999998' } });
     initialize();
     assert.equal(await db.user.count(), 2);
     assert.equal(await db.kart.count(), 10);
     assert.equal((await db.kart.findUniqueOrThrow({ where: { kartNumber: 1 } })).isOperational, false);
     assert.equal(await db.user.count({ where: { id: admin.id, role: 'ADMIN' } }), 1);
+    assert.equal((await db.racePackage.findUniqueOrThrow({where:{id:'sprint'}})).price,47);
+    assert.equal((await db.racePackage.findUniqueOrThrow({where:{id:'sprint'}})).isActive,false);
+    assert.equal((await db.operatingHours.findUniqueOrThrow({where:{weekday:0}})).opensAt,'12:00');
   } finally {
     await db.$disconnect();
     rmSync(directory, { recursive: true, force: true });

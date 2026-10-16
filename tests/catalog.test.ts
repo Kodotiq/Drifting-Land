@@ -1,14 +1,16 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {bookingPrice,validDate,localDate,slotIsFuture} from '../lib/catalog';
+import {bookingPrice,defaultPackages,validDate,localDate,slotIsFuture} from '../lib/catalog';
+const find=(id:string)=>({...defaultPackages.find(p=>p.id===id)!,isActive:true});
 test('server price is calculated from package and driver count',()=>{
-  assert.equal(bookingPrice('sprint',3),120);
-  assert.equal(bookingPrice('grand-prix',2),130);
-  assert.equal(bookingPrice('crew',10),600);
+  assert.equal(bookingPrice(find('sprint'),3),120);
+  assert.equal(bookingPrice(find('grand-prix'),2),130);
+  assert.equal(bookingPrice(find('crew'),10),600);
 });
 test('rejects unknown packages, fractional, negative, excessive or ineligible crew counts',()=>{
-  for(const [p,n] of [['unknown',1],['sprint',0],['sprint',-1],['sprint',1.5],['sprint',11],['crew',1]] as const)assert.throws(()=>bookingPrice(p,n));
+  for(const [p,n] of [['sprint',0],['sprint',-1],['sprint',1.5],['sprint',11],['crew',1]] as const)assert.throws(()=>bookingPrice(find(p),n));
 });
+test('disabled packages cannot be booked',()=>assert.throws(()=>bookingPrice({...find('sprint'),isActive:false},1)));
 test('booking date is restricted to the next 30 days in Tripoli',()=>{
   assert.equal(validDate(localDate()),true);
   assert.equal(validDate(localDate(30)),true);

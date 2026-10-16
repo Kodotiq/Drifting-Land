@@ -31,16 +31,18 @@ npm start
 - Three-step booking: package, driver count, date, available time and confirmation.
 - Server-calculated prices, future-session validation, fleet-aware capacity, and booking/notification creation in one database transaction.
 - Customer dashboard, authenticated QR ticket display/download, cancellation and booking history.
-- Staff race desk with date selection, walk-in guest records, session capacity settings, completion/cancellation and booking totals.
+- Staff race desk with date selection, customer phone lookup, walk-in guest records, printable QR tickets, session capacity settings, completion/cancellation and booking totals. Customers do not need to register on the website.
+- Admin-only package creation/editing/hiding, including bilingual copy, duration, price and minimum drivers.
+- Admin-only weekly opening/closing hours and session lengths, with single-date overrides and closures. All booking entry points enforce the current schedule and package availability.
 - Kart availability and maintenance notes; unavailable karts reduce new booking capacity.
 - Bilingual event publication and transactional in-app notification broadcast to existing customer accounts.
 - Role checks in server actions, protected dashboards, and ownership checks on tickets and customer mutations.
 
-Routes: `/`, `/booking`, `/events`, `/login`, `/register`, `/dashboard`, `/dashboard/notifications`, `/admin/dashboard`, `/admin/events`, `/admin/karts`.
+Routes: `/`, `/booking`, `/events`, `/login`, `/register`, `/dashboard`, `/dashboard/notifications`, `/admin/dashboard`, `/admin/events`, `/admin/karts`, `/admin/packages`, `/admin/schedule`, `/admin/bookings/[id]`.
 
 ## Configuration and operating assumptions
 
-All package prices, opening hours, fleet count, helmet/briefing inclusions and arrival guidance are **illustrative local-demo settings**, not verified business policies. Confirm these before real use. Packages live in `lib/catalog.ts`; sessions are generated in 20-minute windows from 16:00 to 22:00 in `lib/slots.ts`. A 10-minute Sprint still occupies a complete scheduling window. Booking dates cover today through 30 days ahead, using Africa/Tripoli time. Sessions have an absolute capacity limit of 10, further limited by operational karts and per-session settings. Taking karts offline preserves existing bookings and reduces remaining availability.
+All package prices, opening hours, fleet count, helmet/briefing inclusions and arrival guidance are **illustrative local-demo settings**, not verified business policies. Confirm these before real use. Administrators manage packages at `/admin/packages` and weekly hours/session lengths plus date-specific overrides at `/admin/schedule`. These are persistent database settings, initialized to sessions of 20 minutes from 16:00 to 22:00. Closing must follow opening on the same day. Package durations must fit the offered session length. Changes that would move or remove a confirmed future booking are rejected atomically. A race occupies a complete scheduling window even if its package duration is shorter. Tickets snapshot the purchased package name/duration/total; later edits do not rewrite them. Hidden packages stop accepting new bookings. Booking dates cover today through 30 days ahead, using Africa/Tripoli time. Sessions have an absolute capacity limit of 10, further limited by operational karts and per-session settings. Taking karts offline preserves existing bookings and reduces remaining availability.
 
 Payment is cash at the desk. This app does not process online payments or record payment settlement; the office total is booked value, not a verified cash ledger. QR codes encode booking details; staff must verify the current booking in Race Control because downloaded tickets can outlive cancellation. Events advertise entry fees; event participation is arranged at the arena and is separate from regular session bookings. No SMS/email delivery is performed. Walk-in guests have no password and cannot sign in; account claiming/phone verification and password recovery are not implemented.
 
@@ -54,4 +56,4 @@ Before public operation: configure business details and real pricing, create pri
 
 ## Verification
 
-`npm test` covers server price calculations, invalid driver/package inputs, date boundaries, and expired sessions. `npm run build` includes TypeScript checking. Browser checks exercise local sign-in, booking/ticket creation, capacity changes, cancellation and Arabic/mobile layout. Database state lives in `prisma/dev.db`; restarting the app preserves it.
+`npm test` covers server price calculations, invalid inputs, date boundaries, expired sessions, database migrations/restarts, walk-in guest creation, duplicate phone reuse, capacity limits, hidden packages, immutable ticket details, schedule conflict rollback, closures, and session-duration compatibility. `npm run build` includes TypeScript checking. Browser checks exercise local sign-in, booking/ticket creation, capacity changes, cancellation and Arabic/mobile layout. Database state lives in `prisma/dev.db`; restarting the app preserves it.

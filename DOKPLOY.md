@@ -90,3 +90,7 @@ Open http://localhost:3001. Stop this test container before starting the normal 
 
 - [Dokploy Compose configuration, environment and volumes](https://docs.dokploy.com/docs/core/docker-compose)
 - [Dokploy Compose domains](https://docs.dokploy.com/docs/core/docker-compose/domains)
+
+## Managing the arena after deployment
+
+Sign in at `/login` with your administrator account. Admins land on `/admin/dashboard`. Use **Event manager** to create events and notify customers, **Race packages** to create/edit prices and durations or hide a package, and **Hours & schedule** to configure each weekday plus special dates and closures. The race desk has **Book for a customer** with phone lookup and printable tickets; customers do not need website accounts. Settings survive redeployments. This update includes an additive configuration migration and backfills existing tickets. The container applies it automatically on the next deployment.

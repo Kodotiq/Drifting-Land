@@ -30,6 +30,7 @@ COPY --from=builder --chown=node:node /app/.next/standalone ./
 COPY --from=builder --chown=node:node /app/.next/static ./.next/static
 COPY --from=builder --chown=node:node /app/public ./public
 COPY --from=builder --chown=node:node /app/prisma ./prisma
+COPY --from=builder --chown=node:node /app/lib/catalog.ts ./lib/catalog.ts
 COPY --from=builder --chown=node:node /app/scripts/docker-start.mjs ./scripts/docker-start.mjs
 RUN mkdir -p /data /app/.next/cache && chown -R node:node /data /app/.next/cache
 USER node

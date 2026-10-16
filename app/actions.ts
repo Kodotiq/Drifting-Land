@@ -1,7 +1,8 @@
 'use server';
 import { prisma } from '@/lib/prisma';
 import { requireUser, signIn, signOut } from '@/lib/auth';
-import { bookingPrice, slotIsFuture, validDate } from '@/lib/catalog';
+import { slotIsFuture } from '@/lib/catalog';
+import { reserveRace, type BookingInput } from '@/lib/booking-service';
 import { hash } from 'bcryptjs';
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
@@ -16,34 +17,18 @@ export async function registerAction(_: unknown, form: FormData) {
   return {error:''};
 }
 export async function loginAction(_: unknown, form: FormData) {
-  try { await signIn('credentials',{phone:form.get('phone'),password:form.get('password'),redirectTo:'/dashboard'}); }
+  try { const user=await prisma.user.findUnique({where:{phone:String(form.get('phone')??'').replace(/\s/g,'')}}); await signIn('credentials',{phone:form.get('phone'),password:form.get('password'),redirectTo:user&&['ADMIN','STAFF'].includes(user.role)?'/admin/dashboard':'/dashboard'}); }
   catch (error) { if (error instanceof AuthError) return {error:'Phone number or password is incorrect. After repeated attempts, wait 15 minutes.'}; throw error; }
   return {error:''};
 }
 export async function logoutAction() { await signOut({redirectTo:'/'}); }
-export async function createBooking(input: {slotId:string;packageId:string;driverCount:number;fullName?:string;phone?:string;office?:boolean}) {
+export async function createBooking(input: BookingInput) {
   try {
-    const user = await requireUser(!!input.office);
-    const totalPrice = bookingPrice(input.packageId,input.driverCount);
-    const result = await prisma.$transaction(async tx => {
-      const slot = await tx.timeSlot.findUnique({where:{id:input.slotId},include:{bookings:{where:{status:'CONFIRMED'}}}});
-      if (!slot || !validDate(slot.date) || !slotIsFuture(slot.date,slot.startTime)) throw new Error('This session is no longer available.');
-      const fleet = await tx.kart.count({where:{isOperational:true}});
-      const available = Math.min(slot.maxCapacity,fleet)-slot.bookings.reduce((sum,b)=>sum+b.driverCount,0);
-      if (input.driverCount>available) throw new Error('Not enough karts in this session. Please choose another time.');
-      let userId = user.id;
-      if (input.office) {
-        const guest = identity.omit({password:true,email:true}).parse({fullName:input.fullName,phone:input.phone});
-        const found = await tx.user.upsert({where:{phone:guest.phone},create:guest,update:{}});
-        userId = found.id;
-      }
-      const booking = await tx.booking.create({data:{code:`DL-${crypto.randomUUID().slice(0,8).toUpperCase()}`,userId,slotId:slot.id,driverCount:input.driverCount,packageId:input.packageId,totalPrice,createdInOffice:!!input.office}});
-      await tx.notification.create({data:{userId,titleEn:'You’re on the starting grid!',titleAr:'أنت على خط الانطلاق!',bodyEn:`Booking ${booking.code} · ${slot.date} at ${slot.startTime}. Pay ${totalPrice} LYD at the desk.`,bodyAr:`الحجز ${booking.code} · ${slot.date} الساعة ${slot.startTime}. الدفع في المكتب: ${totalPrice} د.ل.`}});
-      return booking;
-    });
-    revalidatePath('/dashboard'); revalidatePath('/admin/dashboard');
-    return {success:true,code:result.code};
-  } catch(e) { return {error:e instanceof z.ZodError?'Enter a valid driver name and phone number.':e instanceof Error?e.message:'Could not create booking.'}; }
+    const user=await requireUser(!!input.office);
+    const booking=await reserveRace(input,user.id);
+    revalidatePath('/dashboard');revalidatePath('/admin/dashboard');
+    return {success:true,code:booking.code,id:booking.id};
+  } catch(e) {return {error:e instanceof z.ZodError?'Enter a valid driver name and phone number.':e instanceof Error?e.message:'Could not create booking.'};}
 }
 export async function updateBooking(id:string,status:string) {
   try {
