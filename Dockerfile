@@ -19,7 +19,7 @@ RUN DATABASE_URL=file:/tmp/build.db npm run build
 FROM base AS runner
 ENV NODE_ENV=production \
     HOSTNAME=0.0.0.0 \
-    PORT=3000 \
+    PORT=3008 \
     DATABASE_URL=file:/data/drifting-land.db \
     AUTH_TRUST_HOST=true
 
