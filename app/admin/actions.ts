@@ -5,6 +5,9 @@ import { packageSchema } from '@/lib/operations';
 import { saveWeek, saveDateRule, removeDateRule } from '@/lib/management';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
+import {phoneSchema,findPhoneUser} from '@/lib/phone';
+import {issuePhoneCode} from '@/lib/phone-access';
+import {recordCashPayment,refundCashPayment} from '@/lib/payments';
 type ActionResult={success?:boolean;error?:string};
 
 async function admin() {
@@ -34,6 +37,16 @@ export async function resetScheduleDate(date:string):Promise<ActionResult> {
 }
 export async function findDeskCustomer(phone:string) {
   await requireUser(true);
-  if(!/^\+?\d{9,15}$/.test(phone))return null;
-  return prisma.user.findUnique({where:{phone},select:{fullName:true,phone:true}});
+  const parsed=phoneSchema.safeParse(phone);if(!parsed.success)return null;
+  const user=await findPhoneUser(prisma,parsed.data);
+  return user?{fullName:user.fullName,phone:user.phone}:null;
+}
+export async function generateHistoryCode(phone:string):Promise<{error?:string;code?:string;phone?:string;expiresAt?:string}>{
+  try{const user=await requireUser(true);return await issuePhoneCode(phone,user.id);}catch(e){return errorResult(e);}
+}
+export async function markCashPaid(bookingId:string):Promise<ActionResult>{
+  try{const user=await requireUser(true);await recordCashPayment(bookingId,user.id);refresh();return {success:true};}catch(e){return errorResult(e);}
+}
+export async function markCashRefunded(bookingId:string):Promise<ActionResult>{
+  try{const user=await requireUser(true);await refundCashPayment(bookingId,user.id);refresh();return {success:true};}catch(e){return errorResult(e);}
 }

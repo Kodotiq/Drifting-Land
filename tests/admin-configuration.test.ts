@@ -75,7 +75,7 @@ test('admin configuration and customer bookings remain consistent in a real migr
       await removeDateRule(date,db);
       slots=await db.timeSlot.findMany({where:{date,isActive:true},orderBy:{startTime:'asc'}});
       assert.equal(slots[0].startTime,'16:00');assert.equal(slots.length,18);
-      await reserveRace({slotId:slots[0].id,packageId:'sprint',driverCount:1},actor.id,db);
+      await reserveRace({slotId:slots[0].id,packageId:'sprint',driverCount:1,office:true,phone:actor.phone},actor.id,db);
       const week=await db.operatingHours.findMany({orderBy:{weekday:'asc'}});
       const day=new Date(`${date}T12:00:00Z`).getUTCDay();
       await assert.rejects(()=>saveWeek(week.map(r=>r.weekday===day?{...r,isClosed:true}:r),db),/conflicts with a confirmed booking/);

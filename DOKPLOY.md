@@ -94,3 +94,11 @@ Open http://localhost:3001. Stop this test container before starting the normal 
 ## Managing the arena after deployment
 
 Sign in at `/login` with your administrator account. Admins land on `/admin/dashboard`. Use **Event manager** to create events and notify customers, **Race packages** to create/edit prices and durations or hide a package, and **Hours & schedule** to configure each weekday plus special dates and closures. The race desk has **Book for a customer** with phone lookup and printable tickets; customers do not need website accounts. Settings survive redeployments. This update includes an additive configuration migration and backfills existing tickets. The container applies it automatically on the next deployment.
+
+## Phone-only requests and income update
+
+The next deploy automatically applies `20261016020000_pending_phone_bookings`. Existing booking statuses are preserved and old bookings are not assumed paid. There are no new environment variables.
+
+Public requests no longer require login. Staff approve/decline requests from **Awaiting approval**, or create confirmed desk bookings directly. Session availability separates free spots, unconfirmed spots and waiting drivers. Use **Record payment** (or the desk booking’s cash-collected checkbox) for cash actually received. Daily/weekly/monthly income uses payment timestamps in Tripoli time, and subtracts cash refunds when returned. Only administrators can record refunds.
+
+For a customer’s full phone-linked history, verify that they own the phone, then generate a one-time code in **Customer history access**. They sign in through `/login` → **Phone history**. Codes work once, expire after 10 minutes and lock after five wrong attempts. Staff deliver the code for now; no SMS service is required. Keep `AUTH_SECRET` stable across deployments. Staff continue to sign in with passwords.

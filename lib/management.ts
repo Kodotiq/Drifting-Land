@@ -1,7 +1,7 @@
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { prisma } from './prisma';
 import { localDate, slotIsFuture, validDate } from './catalog';
-import { sessionTimes, weekSchema, ruleSchema, type ScheduleRule } from './operations';
+import { minutes, sessionTimes, weekSchema, ruleSchema, type ScheduleRule } from './operations';
 type DB = Prisma.TransactionClient;
 export async function dateSchedule(db:DB,date:string):Promise<ScheduleRule> {
   const override=await db.scheduleOverride.findUnique({where:{date}});
@@ -15,7 +15,7 @@ export async function dateSchedule(db:DB,date:string):Promise<ScheduleRule> {
 export async function synchronizeSlots(db:DB,date:string) {
   const schedule=await dateSchedule(db,date);
   const desired=sessionTimes(schedule).filter(t=>slotIsFuture(date,t.startTime));
-  const existing=await db.timeSlot.findMany({where:{date},include:{bookings:{where:{status:'CONFIRMED'},select:{id:true}}}});
+  const existing=await db.timeSlot.findMany({where:{date},include:{bookings:{where:{status:{in:['CONFIRMED','COMPLETED']}},select:{id:true}}}});
   for(const slot of existing) {
     if(!slotIsFuture(date,slot.startTime))continue;
     const replacement=desired.find(t=>t.startTime===slot.startTime);
@@ -26,6 +26,11 @@ export async function synchronizeSlots(db:DB,date:string) {
   for(const slot of existing) {
     if(!slotIsFuture(date,slot.startTime))continue;
     const replacement=desired.find(t=>t.startTime===slot.startTime);
+    const invalid=await db.booking.findMany({where:{slotId:slot.id,status:'PENDING',...(!replacement?{}:{packageMinutes:{gt:minutes(replacement.endTime)-minutes(replacement.startTime)}})},select:{id:true,userId:true,code:true}});
+    if(invalid.length){
+      await db.booking.updateMany({where:{id:{in:invalid.map(b=>b.id)},status:'PENDING'},data:{status:'REJECTED'}});
+      await db.notification.createMany({data:invalid.map(b=>({userId:b.userId,titleEn:'Booking request declined — schedule changed',titleAr:'تم رفض طلب الحجز — تغير الجدول',bodyEn:`${b.code}: this session is no longer offered. Please choose another time.`,bodyAr:`${b.code}: هذه الجلسة لم تعد متاحة. يرجى اختيار موعد آخر.`}))});
+    }
     await db.timeSlot.update({where:{id:slot.id},data:{isActive:!!replacement,...(replacement?{endTime:replacement.endTime}:{})}});
   }
   for(const time of desired) {

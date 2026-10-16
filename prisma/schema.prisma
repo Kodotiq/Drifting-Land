@@ -14,6 +14,7 @@ model User {
   role String @default("CUSTOMER")
   bookings Booking[]
   notifications Notification[]
+  phoneAccess PhoneAccessCode?
   createdAt DateTime @default(now())
 }
 model Kart {
@@ -57,10 +58,36 @@ model Booking {
   packageNameAr String @default("السباق السريع")
   packageMinutes Int @default(10)
   totalPrice Int
-  status String @default("CONFIRMED")
+  status String @default("PENDING")
   paymentType String @default("CASH_DESK")
   createdInOffice Boolean @default(false)
   createdAt DateTime @default(now())
+  payment Payment?
+}
+model Payment {
+  id String @id @default(uuid())
+  bookingId String @unique
+  booking Booking @relation(fields:[bookingId],references:[id])
+  amount Int
+  paidAt DateTime @default(now())
+  receivedById String
+  refundedAt DateTime?
+  refundedById String?
+  @@index([paidAt])
+  @@index([refundedAt])
+}
+model PhoneAccessCode {
+  userId String @id
+  user User @relation(fields:[userId],references:[id],onDelete:Cascade)
+  codeHash String
+  expiresAt DateTime
+  attempts Int @default(0)
+  usedAt DateTime?
+}
+model RequestLimit {
+  key String @id
+  windowStart DateTime
+  count Int @default(0)
 }
 model RacePackage {
   id String @id @default(uuid())

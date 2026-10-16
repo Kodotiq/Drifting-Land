@@ -1,0 +1,9 @@
+'use client';
+import {useState,useTransition} from 'react';
+import {KeyRound} from 'lucide-react';
+import {generateHistoryCode} from '@/app/admin/actions';
+import {useLocale} from './locale';
+export function HistoryAccess(){
+  const {t}=useLocale();const [phone,setPhone]=useState(''),[result,setResult]=useState<{error?:string;code?:string;phone?:string;expiresAt?:string}|null>(null),[pending,startTransition]=useTransition();
+  return <section className="panel history-access"><div><h3><KeyRound size={20}/> {t('CUSTOMER HISTORY ACCESS','الوصول إلى سجل العميل')}</h3><p className="reduced-copy">{t('Verify the customer’s phone ownership, then give them a one-time code to view all bookings for that number. Codes expire in 10 minutes and work once. Staff accounts use passwords.','تحقق من ملكية العميل للهاتف، ثم أعطه رمزًا لمرة واحدة لعرض جميع حجوزات الرقم. تنتهي صلاحيته خلال ١٠ دقائق. حسابات الموظفين تستخدم كلمات المرور.')}</p></div><form onSubmit={e=>{e.preventDefault();startTransition(async()=>setResult(await generateHistoryCode(phone)));}}><label className="form-field"><span>{t('Customer phone number','رقم هاتف العميل')}</span><input type="tel" required value={phone} onChange={e=>{setPhone(e.target.value);setResult(null);}} placeholder="0910000000" dir="ltr"/></label><button className="button secondary" disabled={pending}>{pending?'…':t('Generate access code','إنشاء رمز الدخول')}</button></form>{result?.error&&<div className="error" role="alert">{result.error}</div>}{result?.code&&<div className="success" role="status"><span>{t('Give this code to the verified customer','أعطِ هذا الرمز للعميل بعد التحقق')}: {result.phone}</span><strong className="access-code" dir="ltr">{result.code}</strong><span>{t('Enter it at /login → Phone history. Valid for 10 minutes; a new code replaces the old one.','يُدخل في صفحة تسجيل الدخول ← سجل الهاتف. صالح لـ١٠ دقائق؛ الرمز الجديد يلغي القديم.')}</span></div>}</section>;
+}
